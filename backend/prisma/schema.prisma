@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         String       // "OWNER" | "MANAGER" | "CASHIER" | "KITCHEN"
+  phone        String?
+  salary       Float        @default(0)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  attendances  Attendance[]
+}
+
+model Attendance {
+  id       Int       @id @default(autoincrement())
+  userId   Int
+  user     User      @relation(fields: [userId], references: [id])
+  date     String
+  clockIn  DateTime  @default(now())
+  clockOut DateTime?
+  status   String    @default("PRESENT")
+}
+
+model CafeTable {
+  id          Int     @id @default(autoincrement())
+  tableNumber Int     @unique
+  capacity    Int     @default(4)
+  status      String  @default("AVAILABLE")
+  orders      Order[]
+}
+
+model MenuItem {
+  id          Int         @id @default(autoincrement())
+  name        String
+  category    String
+  price       Float
+  isAvailable Boolean     @default(true)
+  recipes     Recipe[]
+  orderItems  OrderItem[]
+}
+
+model StockItem {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  unit         String
+  currentQty   Float    @default(0)
+  minThreshold Float    @default(10)
+  costPerUnit  Float    @default(0)
+  recipes      Recipe[]
+}
+
+model Recipe {
+  id          Int       @id @default(autoincrement())
+  menuItemId  Int
+  stockItemId Int
+  qtyRequired Float
+  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  stockItem   StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  tableId   Int
+  table     CafeTable   @relation(fields: [tableId], references: [id])
+  status    String      @default("PENDING")
+  notes     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  items     OrderItem[]
+  bill      Bill?
+}
+
+model OrderItem {
+  id           Int      @id @default(autoincrement())
+  orderId      Int
+  menuItemId   Int
+  quantity     Int
+  priceAtOrder Float
+  notes        String?
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id])
+}
+
+model Bill {
+  id          Int      @id @default(autoincrement())
+  orderId     Int      @unique
+  order       Order    @relation(fields: [orderId], references: [id])
+  subtotal    Float
+  taxGst      Float
+  discount    Float    @default(0)
+  totalAmount Float
+  paymentMode String
+  paidAt      DateTime @default(now())
+}
+
+model Vendor {
+  id       Int       @id @default(autoincrement())
+  name     String
+  contact  String
+  category String
+  expenses Expense[]
+}
+
+model Expense {
+  id       Int      @id @default(autoincrement())
+  title    String
+  category String
+  amount   Float
+  vendorId Int?
+  vendor   Vendor?  @relation(fields: [vendorId], references: [id])
+  date     DateTime @default(now())
+  notes    String?
+}
